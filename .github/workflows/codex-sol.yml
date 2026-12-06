@@ -1,0 +1,44 @@
+name: Run GPT-6.2 Sol
+
+on:
+  workflow_dispatch:
+    inputs:
+      task:
+        description: "Read-only task for GPT-6.2 Sol. Leave blank for a connectivity check."
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  codex:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Run Codex with GPT-6.2 Sol
+        id: codex
+        uses: openai/codex-action@v1
+        with:
+          openai-api-key: ${{ secrets.CODEX_SOL_OPENAI_API_KEY || (github.repository == 'fricachai/thesis-template-apply-demo-pack' && secrets.OPENAI_API_KEY) || '' }}
+          model: gpt-6.2-sol
+          effort: medium
+          permission-profile: ":read-only"
+          prompt: ${{ inputs.task || 'This is a connectivity check. Reply with exactly SOL_OK. Do not use tools.' }}
+
+      - name: Verify the connectivity check
+        if: ${{ inputs.task == '' }}
+        env:
+          CODEX_RESULT: ${{ steps.codex.outputs.final-message }}
+        shell: bash
+        run: |
+          if [[ "$CODEX_RESULT" != 'SOL_OK' ]]; then
+            echo 'GPT-6.2 Sol did not return the expected test response.'
+            exit 1
+          fi
+          echo 'GPT-6.2 Sol responded successfully.'
+
